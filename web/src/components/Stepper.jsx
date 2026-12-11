@@ -1,5 +1,7 @@
 import { useLocale } from "../i18n/LocaleProvider.jsx";
 import { setupReady, storyboardReady, canEnter } from "../store/selectors.js";
+import { CheckIcon } from "./Icons.jsx";
+
 export default function Stepper({ steps, project, job, step, ui, navigate }) {
   const { t } = useLocale();
   return (
@@ -9,36 +11,48 @@ export default function Stepper({ steps, project, job, step, ui, navigate }) {
           s === "setup"
             ? setupReady(project)
             : s === "outline"
-              ? !!project.longOutline
+              ? !!project.longOutline &&
+                (project.storyMode !== "four" ||
+                  !!project.selectedFourPanelStories.length)
               : s === "storyboard"
                 ? storyboardReady(project)
                 : project.images.length > 0 &&
-                  project.images.every((i) => i.dataUrl);
+                  project.images.every((img) => img.dataUrl);
+        const active = s === step;
+        const unlocked = canEnter(project, s);
+        const statusKey =
+          ui.error && active
+            ? "failed"
+            : complete
+              ? "completed"
+              : active
+                ? "inProgress"
+                : "pending";
         return (
           <button
             key={s}
-            disabled={!!job || !canEnter(project, s)}
-            aria-current={s === step ? "step" : undefined}
+            className={
+              "step-item" +
+              (active ? " is-active" : "") +
+              (complete ? " is-complete" : "") +
+              (!unlocked ? " is-locked" : "")
+            }
+            disabled={!!job || !unlocked}
+            aria-current={active ? "step" : undefined}
             onClick={() => navigate(s)}
           >
-            <span className="step-number">{complete ? "✓" : i + 1}</span>
-            <span>
-              {t(
-                s === "outline" && project.storyMode === "four"
-                  ? "candidates"
-                  : s,
-              )}
-              <small>
+            <span className="step-number">
+              {complete ? <CheckIcon width={14} height={14} /> : i + 1}
+            </span>
+            <span className="step-text">
+              <span className="step-label">
                 {t(
-                  ui.error && s === step
-                    ? "failed"
-                    : complete
-                      ? "completed"
-                      : s === step
-                        ? "inProgress"
-                        : "pending",
+                  s === "outline" && project.storyMode === "four"
+                    ? "candidates"
+                    : s,
                 )}
-              </small>
+              </span>
+              <small className="step-status">{t(statusKey)}</small>
             </span>
           </button>
         );

@@ -59,10 +59,10 @@ test("four stages in desktop/mobile and light/dark, no horizontal overflow", asy
   });
   fs.mkdirSync("test-results/ux", { recursive: true });
   await page.goto("/");
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
-  await page.getByRole("radio", { checked: true }).focus();
+  await expect(page.locator(".mode-grid").getByRole("radio", { checked: true })).toHaveCount(1);
+  await page.locator(".mode-grid").getByRole("radio", { checked: true }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(page.locator(".mode-grid").getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(page.locator(".mode-card").nth(1)).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".mode-card[aria-checked=true]")).toContainText("✓");
   await expect(page.locator(".mode-card[aria-checked=false]").first()).not.toContainText("✓");

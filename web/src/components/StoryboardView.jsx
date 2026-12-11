@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useProject } from "../store/ProjectStore.jsx";
 import { useLocale } from "../i18n/LocaleProvider.jsx";
 import {
@@ -5,24 +6,48 @@ import {
   normalizeStandardStoryboard,
   longMangaEpisodeContent,
 } from "../engine/parsers.js";
+
 export function AutoTextarea(props) {
+  const ref = useRef(null);
+  const fit = (node) => {
+    if (!node || node.offsetParent === null) return;
+    node.style.height = "auto";
+    node.style.height = Math.max(node.scrollHeight + 2, 0) + "px";
+  };
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    fit(node);
+    if (typeof ResizeObserver === "undefined") return;
+    let lastWidth = node.offsetWidth;
+    let rafId = 0;
+    const ro = new ResizeObserver(() => {
+      if (node.offsetWidth !== lastWidth) {
+        lastWidth = node.offsetWidth;
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => fit(node));
+      }
+    });
+    ro.observe(node);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [props.value]);
+
   return (
     <textarea
       {...props}
-      ref={(node) => {
-        if (node) {
-          node.style.height = "auto";
-          node.style.height = node.scrollHeight + "px";
-        }
-      }}
+      ref={ref}
       onInput={(e) => {
-        e.currentTarget.style.height = "auto";
-        e.currentTarget.style.height = e.currentTarget.scrollHeight + "px";
+        fit(e.currentTarget);
         props.onInput?.(e);
       }}
     />
   );
 }
+
 export default function StoryboardView() {
   const { project, patchProject, job } = useProject();
   const { t } = useLocale();
@@ -36,6 +61,7 @@ export default function StoryboardView() {
       scripts = [];
     }
   }
+
   const editScene = (episodeNumber, panelIndex, content) => {
     const next = scripts.map((s) =>
       s.episode === episodeNumber
@@ -60,71 +86,90 @@ export default function StoryboardView() {
       images: [],
     });
   };
+
+  if (!project.panels.length) return null;
+
   return (
     <section className="storyboard-view">
-      {project.panels.map((panel, i) => (
-        <details
-          className="episode-group"
-          key={panel.index}
-          open={project.panels.length < 4}
-        >
-          <summary>
-            {t("episode", {
-              n: scripts[i]?.episode || panel.index,
-            })}{" "}
-            ·{" "}
-            {scripts[i]?.title ||
-              panel.content
-                .replace(/[#*]/g, "")
-                .replace(/\s+/g, " ")
-                .slice(0, 90)}
-          </summary>
-          {scripts[i] ? (
-            scripts[i].panels.map((scene, sceneIndex) => (
-              <details className="scene-row" key={sceneIndex}>
-                <summary>
-                  {sceneIndex + 1} ·{" "}
-                  {scene.content
+      <p className="section-desc storyboard-guide">{t("storyboardGuide")}</p>
+      <div className="episode-list">
+        {project.panels.map((panel, i) => (
+          <details
+            className="episode-group"
+            key={panel.index}
+            open={project.panels.length < 4}
+          >
+            <summary className="episode-summary">
+              <span className="badge badge-accent">
+                {t("episode", {
+                  n: scripts[i]?.episode || panel.index,
+                })}
+              </span>
+              <span className="episode-title-preview">
+                {scripts[i]?.title ||
+                  panel.content
                     .replace(/[#*]/g, "")
                     .replace(/\s+/g, " ")
-                    .slice(0, 120)}
-                </summary>
-                <label>
-                  {t("edit")}
-                  <AutoTextarea
-                    rows={2}
-                    value={scene.content}
-                    disabled={!!job}
-                    onChange={(e) =>
-                      editScene(scripts[i].episode, sceneIndex, e.target.value)
-                    }
-                  />
-                </label>
-              </details>
-            ))
-          ) : (
-            <label>
-              {t("edit")}
-              <AutoTextarea
-                rows={2}
-                value={panel.content}
-                disabled={!!job}
-                onChange={(e) =>
-                  patchProject({
-                    panels: project.panels.map((p) =>
-                      p.index === panel.index
-                        ? { ...p, content: e.target.value }
-                        : p,
-                    ),
-                    imagePrompts: [],
-                    images: [],
-                  })
-                }
-              />
-            </label>
-          )}
-        </details>
-      ))}
+                    .slice(0, 90)}
+              </span>
+            </summary>
+            {scripts[i] ? (
+              <div className="panel-strip-grid">
+                {scripts[i].panels.map((scene, sceneIndex) => (
+                  <details className="scene-row" key={sceneIndex}>
+                    <summary>
+                      <span className="scene-num">
+                        {t("panelIndex", { n: sceneIndex + 1 })}
+                      </span>
+                      <span className="scene-excerpt">
+                        {scene.content
+                          .replace(/[#*]/g, "")
+                          .replace(/\s+/g, " ")
+                          .slice(0, 120)}
+                      </span>
+                    </summary>
+                    <label className="scene-editor">
+                      {t("edit")}
+                      <AutoTextarea
+                        rows={2}
+                        value={scene.content}
+                        disabled={!!job}
+                        onChange={(e) =>
+                          editScene(
+                            scripts[i].episode,
+                            sceneIndex,
+                            e.target.value,
+                          )
+                        }
+                      />
+                    </label>
+                  </details>
+                ))}
+              </div>
+            ) : (
+              <label className="scene-editor">
+                {t("edit")}
+                <AutoTextarea
+                  rows={2}
+                  value={panel.content}
+                  disabled={!!job}
+                  onChange={(e) =>
+                    patchProject({
+                      panels: project.panels.map((p) =>
+                        p.index === panel.index
+                          ? { ...p, content: e.target.value }
+                          : p,
+                      ),
+                      imagePrompts: [],
+                      images: [],
+                    })
+                  }
+                />
+              </label>
+            )}
+          </details>
+        ))}
+      </div>
     </section>
   );
 }

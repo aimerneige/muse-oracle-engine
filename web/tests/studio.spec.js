@@ -167,12 +167,14 @@ test("theme preference and named snapshot survive reload", async ({ page }) => {
   await page.getByLabel("主题", { exact: true }).selectOption("dark");
   await page.getByRole("button", { name: "存为快照", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator(".more-menu > summary").click();
   await page.getByRole("button", { name: "新建项目", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "确认", exact: true })
     .click();
   await expect(page.locator("#plotHint")).toHaveValue("");
+  await page.locator(".more-menu > summary").click();
   await page.getByRole("button", { name: "项目历史", exact: true }).click();
   await page
     .getByRole("dialog")

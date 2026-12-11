@@ -262,6 +262,7 @@ function Workspace() {
               )
             }
             onConfirm={confirm}
+            onSettings={() => setDialog({ type: "settings" })}
           />
         )}
         {step === "outline" && <OutlineStep {...common} />}{" "}
