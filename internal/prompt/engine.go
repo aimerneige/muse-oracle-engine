@@ -124,6 +124,12 @@ type ComicDrawData struct {
 	CharacterSetting string // global character appearance setting from step 1
 	PanelContent     string // single panel's visual description from storyboard
 	Language         string // speech bubble dialogue language
+	PageNumber       int    // optional 1-based page number to mark in the bottom-right corner (0 disables)
+}
+
+// PageNumberPromptLine returns the prompt instruction line for marking a page number in the bottom-right corner.
+func PageNumberPromptLine(pageNumber int) string {
+	return fmt.Sprintf("请在整张图片的右下角生成一个清晰、简洁的数字“%d”作为页码标记，不要遮挡角色与对话气泡。", pageNumber)
 }
 
 // RenderComicDraw renders a comic drawing prompt for the given style.
@@ -134,7 +140,14 @@ func (e *Engine) RenderComicDraw(style domain.ComicStyle, data ComicDrawData) (s
 		return "", fmt.Errorf("unknown comic style: %s", style)
 	}
 	templateName := meta.TemplateKey + ".md.tmpl"
-	return e.render(templateName, data)
+	rendered, err := e.render(templateName, data)
+	if err != nil {
+		return "", err
+	}
+	if data.PageNumber > 0 {
+		rendered = strings.TrimRight(rendered, "\n") + "\n\n" + PageNumberPromptLine(data.PageNumber)
+	}
+	return rendered, nil
 }
 
 func (e *Engine) render(name string, data any) (string, error) {

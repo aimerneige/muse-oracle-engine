@@ -5,6 +5,10 @@ import {
 } from "./characters.js";
 import { stripFourPanelStoryboardSubtitles } from "./parsers.js";
 
+export function pageNumberPromptLine(pageNumber) {
+  return `请在整张图片的右下角生成一个清晰、简洁的数字“${pageNumber}”作为页码标记，不要遮挡角色与对话气泡。`;
+}
+
 export function promptBuilder(data, project, characterSettings = []) {
   const all = upsertCharacterSettings(data.characters, characterSettings);
   const selected = project.characterIds
@@ -60,17 +64,24 @@ export function promptBuilder(data, project, characterSettings = []) {
       project.panels.map((panel) => {
         const characters = resolve(panel.characterIds);
         const Characters = characters.length ? characters : selected;
+        let prompt = renderTemplate(data.comicTemplates[project.style], {
+          Characters,
+          CharacterSetting: buildCharacterSetting(Characters),
+          PanelContent:
+            project.storyMode === "four"
+              ? stripFourPanelStoryboardSubtitles(panel.content)
+              : panel.content,
+          Language,
+        });
+        if (project.pageNumber && panel.index > 0) {
+          prompt =
+            prompt.replace(/\n+$/, "") +
+            "\n\n" +
+            pageNumberPromptLine(panel.index);
+        }
         return {
           index: panel.index,
-          prompt: renderTemplate(data.comicTemplates[project.style], {
-            Characters,
-            CharacterSetting: buildCharacterSetting(Characters),
-            PanelContent:
-              project.storyMode === "four"
-                ? stripFourPanelStoryboardSubtitles(panel.content)
-                : panel.content,
-            Language,
-          }),
+          prompt,
         };
       }),
   };

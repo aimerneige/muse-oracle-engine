@@ -180,11 +180,16 @@ func (s *ComicService) runImageJob(ctx context.Context, project *domain.Project,
 	if err != nil {
 		return failedImageJobResult(job, err)
 	}
+	pageNumber := 0
+	if project.PageNumber {
+		pageNumber = job.panel.Index
+	}
 	promptText, err := s.promptEngine.RenderComicDraw(project.Style, prompt.ComicDrawData{
 		Characters:       characters,
 		CharacterSetting: buildCharacterSetting(characters),
 		PanelContent:     job.panel.Content,
 		Language:         domain.NormalizeLanguage(project.Language),
+		PageNumber:       pageNumber,
 	})
 	if err != nil {
 		return failedImageJobResult(job, fmt.Errorf("failed to render comic draw prompt: %w", err))

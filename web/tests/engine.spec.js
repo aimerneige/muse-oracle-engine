@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import vm from "node:vm";
-import { promptBuilder } from "../src/engine/prompts.js";
+import { promptBuilder, pageNumberPromptLine } from "../src/engine/prompts.js";
 import * as parsers from "../src/engine/parsers.js";
 const baseline = JSON.parse(
   fs.readFileSync("tests/fixtures/legacy-baseline.json"),
@@ -76,4 +76,32 @@ test("parser rejects incomplete, duplicate and invalid costume data", () => {
   expect(() =>
     parsers.normalizeLongBatchStoryboard({ episodes: scripts }, project),
   ).toThrow("missing costume");
+});
+
+test("pageNumber option appends bottom-right page number instruction to each image prompt", () => {
+  const { project, scripts } = structuredClone(baseline.input);
+  project.panels = [
+    {
+      index: 1,
+      content: parsers.longMangaEpisodeContent(scripts[0], false),
+      characterIds: [],
+    },
+    {
+      index: 2,
+      content: parsers.longMangaEpisodeContent(scripts[0], false),
+      characterIds: [],
+    },
+  ];
+  const withoutPageNumber = promptBuilder(data, {
+    ...project,
+    pageNumber: false,
+  }).images();
+  expect(withoutPageNumber[0].prompt).not.toContain("页码标记");
+
+  const withPageNumber = promptBuilder(data, {
+    ...project,
+    pageNumber: true,
+  }).images();
+  expect(withPageNumber[0].prompt.endsWith("\n\n" + pageNumberPromptLine(1))).toBe(true);
+  expect(withPageNumber[1].prompt.endsWith("\n\n" + pageNumberPromptLine(2))).toBe(true);
 });

@@ -25,6 +25,7 @@ export function defaultProject() {
     style: "watercolor",
     storyMode: "long",
     language: "中文",
+    pageNumber: false,
     storyboardPrompt: "",
     rawStoryboard: "",
     panels: [],

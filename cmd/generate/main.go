@@ -30,6 +30,7 @@ func main() {
 	plotHint := flag.String("plot", "", "Story direction / plot hint")
 	style := flag.String("style", "", "Required comic style: anime_3d_engine, chibi_figure, figma_figure, watercolor, crayon_doodle, papercraft_cutout, pixel_art, plush_photography, retro_pop_comic")
 	language := flag.String("language", domain.DefaultLanguage, "Speech bubble dialogue language")
+	pageNumber := flag.Bool("page-number", false, "Append a prompt line instructing the AI to draw a page number in the bottom-right corner")
 	resumeID := flag.String("resume", "", "Resume an existing project by ID")
 	retryImage := flag.Int("retry-image", 0, "Retry generating a specific image by 1-based index (requires --resume)")
 	listChars := flag.Bool("list-characters", false, "List all available characters")
@@ -43,9 +44,13 @@ func main() {
 	fourPanelManga := flag.Bool("four-panel-manga", false, "Generate four-panel story candidates, select by number, then build strict four-panel storyboards")
 	flag.Parse()
 	storyLengthSet := false
+	pageNumberSet := false
 	flag.Visit(func(current *flag.Flag) {
-		if current.Name == "story-length" {
+		switch current.Name {
+		case "story-length":
 			storyLengthSet = true
+		case "page-number":
+			pageNumberSet = true
 		}
 	})
 	if *longManga && *fourPanelManga {
@@ -176,6 +181,9 @@ func main() {
 		if storyLengthSet {
 			project.StoryLength = *storyLength
 		}
+		if pageNumberSet {
+			project.PageNumber = *pageNumber
+		}
 	} else {
 		// Validate required inputs
 		if *characters == "" || *plotHint == "" || *style == "" {
@@ -191,7 +199,7 @@ func main() {
 			os.Exit(1)
 		}
 
-		project, err = createProject(charRegistry, *characters, *plotHint, *style, *language, *storyLength)
+		project, err = createProject(charRegistry, *characters, *plotHint, *style, *language, *storyLength, *pageNumber)
 		if err != nil {
 			log.Fatalf("Failed to create project: %v", err)
 		}
@@ -282,7 +290,7 @@ func main() {
 	log.Printf("输出目录: %s", store.ProjectDir(project.ID))
 }
 
-func createProject(reg *chardb.Registry, characterIDs, plotHint, styleName, language string, storyLength int) (*domain.Project, error) {
+func createProject(reg *chardb.Registry, characterIDs, plotHint, styleName, language string, storyLength int, pageNumber bool) (*domain.Project, error) {
 	// Parse character IDs
 	ids := strings.Split(characterIDs, ",")
 	var chars []domain.Character
@@ -309,6 +317,7 @@ func createProject(reg *chardb.Registry, characterIDs, plotHint, styleName, lang
 		StoryLength: storyLength,
 		Style:       comicStyle,
 		Language:    domain.NormalizeLanguage(language),
+		PageNumber:  pageNumber,
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}, nil

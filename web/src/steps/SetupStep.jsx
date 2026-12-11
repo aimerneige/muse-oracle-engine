@@ -159,6 +159,19 @@ export default function SetupStep({
             onChange={(e) => patchProject({ language: e.target.value })}
           />
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!project.pageNumber}
+            onChange={(e) =>
+              patchProject({
+                pageNumber: e.target.checked,
+                imagePrompts: [],
+              })
+            }
+          />
+          {t("pageNumber")}
+        </label>
       </details>
     </div>
   );

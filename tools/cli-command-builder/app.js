@@ -108,6 +108,7 @@
       addValue("style", config.style);
       addValue("language", config.language);
       addFlag("prompt-only", config.promptOnly);
+      addFlag("page-number", config.pageNumber);
       addFlag("long-manga", config.longManga);
 	  if (config.longManga && config.storyLengthEnabled) addValue("story-length", config.storyLength);
 	  addFlag("four-panel-manga", config.fourPanelManga);
@@ -115,6 +116,7 @@
       addValue("resume", config.resume);
       addValue("retry-image", config.retryImage);
       addFlag("prompt-only", config.promptOnly);
+      addFlag("page-number", config.pageNumber);
       addFlag("long-manga", config.longManga);
 	  if (config.longManga && config.storyLengthEnabled) addValue("story-length", config.storyLength);
 	  addFlag("four-panel-manga", config.fourPanelManga);
@@ -270,6 +272,7 @@
         retryImage: document.getElementById("retryImage").value,
         listType: selectedListType ? selectedListType.value : "list-characters",
         promptOnly: document.getElementById("promptOnly").checked,
+        pageNumber: document.getElementById("pageNumber").checked,
 		longManga: document.getElementById("longManga").checked,
 		storyLengthEnabled: document.getElementById("storyLengthEnabled").checked,
 		storyLength: document.getElementById("storyLength").value,

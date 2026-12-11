@@ -74,6 +74,37 @@ func TestRenderComicDrawIncludesDialogueLanguage(t *testing.T) {
 	}
 }
 
+func TestRenderComicDrawPageNumberLine(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine()
+	if err != nil {
+		t.Fatalf("failed to create prompt engine: %v", err)
+	}
+
+	withoutPageNumber, err := engine.RenderComicDraw("watercolor", ComicDrawData{
+		PanelContent: "panel content",
+	})
+	if err != nil {
+		t.Fatalf("RenderComicDraw without page number returned error: %v", err)
+	}
+	if strings.Contains(withoutPageNumber, "页码标记") {
+		t.Fatal("expected comic draw prompt to omit page number instruction when disabled")
+	}
+
+	withPageNumber, err := engine.RenderComicDraw("watercolor", ComicDrawData{
+		PanelContent: "panel content",
+		PageNumber:   3,
+	})
+	if err != nil {
+		t.Fatalf("RenderComicDraw with page number returned error: %v", err)
+	}
+	wantLine := PageNumberPromptLine(3)
+	if !strings.HasSuffix(withPageNumber, "\n\n"+wantLine) {
+		t.Fatalf("expected prompt to end with page number line %q, got suffix %q", wantLine, withPageNumber[max(0, len(withPageNumber)-120):])
+	}
+}
+
 func TestRenderLongMangaPromptsUseSeparateJSONFlow(t *testing.T) {
 	t.Parallel()
 

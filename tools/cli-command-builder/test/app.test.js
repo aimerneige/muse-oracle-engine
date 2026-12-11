@@ -99,6 +99,22 @@ test("builds a four-panel manga command", () => {
 	assert.deepEqual(result.errors, []);
 });
 
+test("adds --page-number when enabled for create and resume modes", () => {
+  const createResult = buildCommand(config({ pageNumber: true }));
+  assert.match(createResult.command, /--page-number$/);
+  assert.ok(createResult.parameters.includes("--page-number"));
+  assert.deepEqual(createResult.errors, []);
+
+  const resumeResult = buildCommand(config({
+    mode: "resume",
+    resume: "project-id",
+    pageNumber: true
+  }));
+  assert.match(resumeResult.command, /--page-number$/);
+  assert.ok(resumeResult.parameters.includes("--page-number"));
+  assert.deepEqual(resumeResult.errors, []);
+});
+
 test("rejects conflicting multi-round manga modes", () => {
 	const result = buildCommand(config({ longManga: true, fourPanelManga: true }));
 

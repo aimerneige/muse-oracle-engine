@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/aimerneige/muse-oracle-engine/internal/domain"
@@ -154,12 +155,39 @@ func TestGenerateAllImagesKeepsProjectRetryableOnPartialFailure(t *testing.T) {
 	}
 }
 
-type stubImageProvider struct {
-	data []byte
-	err  error
+func TestGenerateSingleImageAppendsPageNumberWhenEnabled(t *testing.T) {
+	t.Parallel()
+
+	engine, err := prompt.NewEngine()
+	if err != nil {
+		t.Fatalf("failed to create prompt engine: %v", err)
+	}
+
+	provider := &stubImageProvider{data: []byte("png")}
+	svc := NewComicService(provider, engine, &stubStore{})
+	project := testProject()
+	project.PageNumber = true
+	project.Storyboard.Panels = append(project.Storyboard.Panels, domain.StoryboardPanel{
+		Index:   2,
+		Content: "panel 2",
+	})
+
+	if err := svc.GenerateSingleImage(context.Background(), project, 2); err != nil {
+		t.Fatalf("GenerateSingleImage returned error: %v", err)
+	}
+	if !strings.Contains(provider.lastPrompt, prompt.PageNumberPromptLine(2)) {
+		t.Fatalf("expected prompt to contain page number 2 instruction, got %q", provider.lastPrompt)
+	}
 }
 
-func (s *stubImageProvider) GenerateImage(context.Context, string) ([]byte, error) {
+type stubImageProvider struct {
+	data       []byte
+	err        error
+	lastPrompt string
+}
+
+func (s *stubImageProvider) GenerateImage(_ context.Context, promptText string) ([]byte, error) {
+	s.lastPrompt = promptText
 	if s.err != nil {
 		return nil, s.err
 	}

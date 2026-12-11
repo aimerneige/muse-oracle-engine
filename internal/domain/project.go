@@ -32,6 +32,7 @@ type Project struct {
 	StoryLength int           `json:"story_length,omitempty"`
 	Style       ComicStyle    `json:"style"`       // selected comic style
 	Language    string        `json:"language"`    // speech bubble dialogue language
+	PageNumber  bool          `json:"page_number,omitempty"` // whether to ask AI to draw a page number in the bottom-right corner
 	LLMModel    string        `json:"llm_model"`   // model used for text generation
 	ImageModel  string        `json:"image_model"` // model used for image generation
 
